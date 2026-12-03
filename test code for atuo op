@@ -1,0 +1,128 @@
+# test code for auto op
+
+package org.firstinspires.ftc.teamcode;
+
+import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import com.qualcomm.robotcore.hardware.CRServo;
+import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.util.ElapsedTime;
+
+@Autonomous(name = "Mecanum Auto Shoot")
+public class MecanumAutoShoot extends LinearOpMode {
+
+    private DcMotor leftFront, rightFront, leftBack, rightBack;
+    private DcMotorEx launcher;
+    private DcMotor intake;
+    private CRServo leftIntakeServo, rightIntakeServo, windmill;
+
+    private static final double COUNTS_PER_INCH = 44.0; // TODO tune
+    private static final double LAUNCHER_TARGET = 325;
+    private static final double LAUNCHER_MIN = 275;
+
+    @Override
+    public void runOpMode() {
+        leftFront = hardwareMap.get(DcMotor.class, "leftFrontDrive");
+        rightFront = hardwareMap.get(DcMotor.class, "rightFrontDrive");
+        leftBack = hardwareMap.get(DcMotor.class, "leftBackDrive");
+        rightBack = hardwareMap.get(DcMotor.class, "rightBackDrive");
+        launcher = hardwareMap.get(DcMotorEx.class, "launcher");
+        intake = hardwareMap.get(DcMotor.class, "intake");
+        leftIntakeServo = hardwareMap.get(CRServo.class, "leftIntakeServo");
+        rightIntakeServo = hardwareMap.get(CRServo.class, "rightIntakeServo");
+        windmill = hardwareMap.get(CRServo.class, "windmill");
+
+        leftFront.setDirection(DcMotor.Direction.REVERSE);
+        leftBack.setDirection(DcMotor.Direction.REVERSE);
+
+        rightIntakeServo.setDirection(DcMotorSimple.Direction.REVERSE);
+
+        launcher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+
+        setDriveEncoders();
+
+        telemetry.addLine("Ready");
+        telemetry.update();
+        waitForStart();
+
+        // Example: drive backward 18 inches, then shoot.
+        mecanumDriveInches(-18, 0, 0, 0.35);
+
+        launcher.setVelocity(LAUNCHER_TARGET);
+
+        ElapsedTime spinup = new ElapsedTime();
+        while (opModeIsActive() && launcher.getVelocity() < LAUNCHER_MIN
+               && spinup.seconds() < 3) {
+            telemetry.addData("Launcher velocity", launcher.getVelocity());
+            telemetry.update();
+        }
+
+        ElapsedTime feed = new ElapsedTime();
+        while (opModeIsActive() && feed.seconds() < 3.0) {
+            windmill.setPower(1);
+            intake.setPower(0.5);
+            leftIntakeServo.setPower(0.5);
+            rightIntakeServo.setPower(0.5);
+        }
+
+        windmill.setPower(0);
+        intake.setPower(0);
+        leftIntakeServo.setPower(0);
+        rightIntakeServo.setPower(0);
+        launcher.setVelocity(0);
+    }
+
+    private void mecanumDriveInches(double forward, double strafe, double rotate,
+                                    double power) {
+        int leftFrontTarget = leftFront.getCurrentPosition()
+                + (int) ((forward + strafe + rotate) * COUNTS_PER_INCH);
+        int rightFrontTarget = rightFront.getCurrentPosition()
+                + (int) ((forward - strafe - rotate) * COUNTS_PER_INCH);
+        int leftBackTarget = leftBack.getCurrentPosition()
+                + (int) ((forward - strafe + rotate) * COUNTS_PER_INCH);
+        int rightBackTarget = rightBack.getCurrentPosition()
+                + (int) ((forward + strafe - rotate) * COUNTS_PER_INCH);
+
+        leftFront.setTargetPosition(leftFrontTarget);
+        rightFront.setTargetPosition(rightFrontTarget);
+        leftBack.setTargetPosition(leftBackTarget);
+        rightBack.setTargetPosition(rightBackTarget);
+
+        setDrivePower(power);
+        setDrivePositionMode();
+
+        while (opModeIsActive() && motorsBusy()) {
+            telemetry.addData("Distance", leftFront.getCurrentPosition());
+            telemetry.update();
+        }
+
+        setDrivePower(0);
+        setDriveEncoders();
+    }
+
+    private void setDriveEncoders() {
+        for (DcMotor motor : new DcMotor[]{leftFront, rightFront, leftBack, rightBack}) {
+            motor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+            motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        }
+    }
+
+    private void setDrivePositionMode() {
+        for (DcMotor motor : new DcMotor[]{leftFront, rightFront, leftBack, rightBack}) {
+            motor.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+        }
+    }
+
+    private void setDrivePower(double power) {
+        leftFront.setPower(power);
+        rightFront.setPower(power);
+        leftBack.setPower(power);
+        rightBack.setPower(power);
+    }
+
+    private boolean motorsBusy() {
+        return leftFront.isBusy() && rightFront.isBusy()
+                && leftBack.isBusy() && rightBack.isBusy();
+    }
+}
