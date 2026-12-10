@@ -181,7 +181,7 @@ we invert it before passing it to the function.
 /
 mecanumDrive(-gamepad1.left_stick_y, gamepad1.left_stick_x, gamepad1.right_stick_x);
 /*
-Set the intake power variable to equal the right trigger, minus the left trigger.
+Set the intake power variable to equal the right trigger, minus the left trigger. 
 Each trigger outputs a signal from 0-1, with 0 as fully released, and 1 fully depressed.
 This gives us proportional control of the intake speed. The speed increases as we pull
 the right trigger further. It's occasionally helpful to be able to reverse the intake,
