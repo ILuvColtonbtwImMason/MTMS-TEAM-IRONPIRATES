@@ -1,0 +1,77 @@
+package org.firstinspires.ftc.teamcode;
+
+import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
+
+@Autonomous(name = "BioBuzzAutoDriveAndShoot")
+public class BioBuzzAutoDriveAndShoot extends LinearOpMode {
+
+    private DcMotor leftDrive;
+    private DcMotor rightDrive;
+    private DcMotorEx launcher;
+    private DcMotor intake;
+    private DcMotor windmill;
+
+    @Override
+    public void runOpMode() {
+        // 1. Initialize hardware (names must match your Robot Controller config)
+        leftDrive = hardwareMap.get(DcMotor.class, "leftDrive");
+        rightDrive = hardwareMap.get(DcMotor.class, "rightDrive");
+        launcher = hardwareMap.get(DcMotorEx.class, "launcher");
+        intake = hardwareMap.get(DcMotor.class, "intake");
+        windmill = hardwareMap.get(DcMotor.class, "windmill");
+
+        // Reverse one side so positive power moves both wheels forward
+        leftDrive.setDirection(DcMotorSimple.Direction.REVERSE);
+        rightDrive.setDirection(DcMotorSimple.Direction.FORWARD);
+
+        double LAUNCHER_TARGET_VELOCITY = 1200;
+        double LAUNCHER_MIN_VELOCITY = 1150;
+        double intakePower = 0;
+
+        waitForStart();
+
+        if (opModeIsActive()) {
+            // STEP 1: Spin up launcher while driving forward
+            launcher.setVelocity(LAUNCHER_TARGET_VELOCITY);
+            //drive(0.5, 0.5, 1500); // Drive forward at 50% power for 1.5 seconds
+
+            // STEP 2: Turn slightly if needed (example: turn right for 0.5 seconds)
+            // drive(0.4, -0.4, 500);
+
+            // STEP 3: Wait until launcher is up to speed
+            while (opModeIsActive() && launcher.getVelocity() < LAUNCHER_MIN_VELOCITY) {
+                telemetry.addData("Launcher Velocity", launcher.getVelocity());
+                telemetry.update();
+            }
+
+            // STEP 4: Feed and shoot
+            windmill.setPower(1);
+            intakePower += 0.5;
+            intake.setPower(intakePower);
+            sleep(2000); // Feed for 2 seconds
+
+            // STEP 5: 
+
+            // STEP 6: Stop everything
+            windmill.setPower(0);
+            intake.setPower(0);
+            launcher.setVelocity(0);
+            drive(0, 0, 0);
+        }
+    }
+
+    // Helper method to drive for a set amount of time (in milliseconds)
+    private void drive(double leftPower, double rightPower, long timeMs) {
+        leftDrive.setPower(leftPower);
+        rightDrive.setPower(rightPower);
+        if (timeMs > 0) {
+            sleep(timeMs);
+            leftDrive.setPower(0);
+            rightDrive.setPower(0);
+        }
+    }
+}
